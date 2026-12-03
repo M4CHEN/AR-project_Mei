@@ -158,6 +158,66 @@
           this.el.removeEventListener('markerLost', this.onLost);
         }
       });
+
+      AFRAME.registerComponent('rain-caption', {
+        init: function () {
+          this.line = this.el.querySelector('.rain-caption');
+          this.glyphs = Array.from(this.line.querySelectorAll('.rain-glyph'), el => ({
+            el, slot: Number(el.getAttribute('data-slot')), opacity: null
+          }));
+          this.elapsed = null;
+          this.onFound = () => {
+            this.elapsed = 0;
+            this.draw(0);
+            this.line.object3D.visible = true;
+          };
+          this.onLost = () => {
+            this.elapsed = null;
+            this.line.object3D.visible = false;
+            this.draw(0);
+          };
+          this.el.addEventListener('markerFound', this.onFound);
+          this.el.addEventListener('markerLost', this.onLost);
+        },
+        ease: function (progress) {
+          const p = Math.max(0, Math.min(1, progress));
+          return p * p * (3 - 2 * p);
+        },
+        draw: function (t) {
+          const entering = this.ease(t / 850);
+          const falling = Math.max(0, Math.min(1, (t - 1200) / 1750));
+          const z = -0.62 + 0.45 * entering + 0.79 * falling;
+          const pitch = 0.035 + 0.14 * this.ease(falling);
+          // Marker edges are at +/- 0.5 in marker-local coordinates.
+          const vertical = Math.min(this.ease((z + 0.5) / 0.06),
+                                    this.ease((0.5 - z) / 0.06));
+          this.line.object3D.position.z = z;
+          for (const glyph of this.glyphs) {
+            const x = glyph.slot * pitch;
+            const obj = glyph.el.object3D;
+            const opacity = vertical * this.ease((0.5 - Math.abs(x)) / 0.055);
+            obj.position.x = x;
+            obj.visible = opacity > 0;
+            if (opacity !== glyph.opacity) {
+              glyph.el.setAttribute('text', 'opacity', opacity);
+              glyph.opacity = opacity;
+            }
+          }
+        },
+        tick: function (time, delta) {
+          if (this.elapsed === null) return;
+          this.elapsed = Math.min(2950, this.elapsed + delta);
+          this.draw(this.elapsed);
+          if (this.elapsed === 2950) {
+            this.line.object3D.visible = false;
+            this.elapsed = null;
+          }
+        },
+        remove: function () {
+          this.el.removeEventListener('markerFound', this.onFound);
+          this.el.removeEventListener('markerLost', this.onLost);
+        }
+      });
     </script>
   </head>
   <body style="margin: 0px; overflow: hidden;">
@@ -252,37 +312,32 @@
       </a-marker>
 
       <!-- Your custom marker -->
-      <a-marker type="pattern" url="assets/pattern-Uncaught-05.patt">
-        
-        <!-- Parent Entity: Handles the spinning spin (Y-axis) and the hopping motion -->
-        <a-entity position="0 0.5 0"
-                  animation__hop="property: position; from: 0 0.5 0; to: 0 1.2 0; dir: alternate; loop: true; dur: 1200; easing: easeInOutSine"
-                  animation__spin="property: rotation; to: 0 360 0; loop: true; dur: 3000; easing: linear">
-          
-          <!-- Child Entity: Tilts the text flat so it rotates horizontally like a rotor blade -->
-          <a-entity rotation="-90 0 0">
-            
-            <!-- Main Text -->
-            <a-text value="I went home empty-handed." 
-                    align="center" 
-                    color="#00FF88" 
-                    scale="2 2 2"
-                    side="double">
-            </a-text>
-
-            <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="I went home empty-handed." 
-                    align="center" 
-                    color="#003311" 
-                    position="0 0 -0.05"
-                    scale="2 2 2"
-                    side="double">
-            </a-text>
-
-          </a-entity>
-          
+      <a-marker type="pattern" url="assets/pattern-Uncaught-05.patt"
+                emitevents="true" rain-caption>
+        <a-entity class="rain-caption" position="0 0.075 -0.62" rotation="-90 0 0" visible="false">
+          <a-entity class="rain-glyph" data-slot="-12" text="value: I; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="-10" text="value: w; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="-9" text="value: e; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="-8" text="value: n; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="-7" text="value: t; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="-5" text="value: h; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="-4" text="value: o; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="-3" text="value: m; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="-2" text="value: e; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="0" text="value: e; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="1" text="value: m; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="2" text="value: p; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="3" text="value: t; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="4" text="value: y; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="5" text="value: -; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="6" text="value: h; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="7" text="value: a; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="8" text="value: n; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="9" text="value: d; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="10" text="value: e; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="11" text="value: d; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="rain-glyph" data-slot="12" text="value: .; color: #5D91BB; align: center; anchor: center; baseline: center; font: monoid; width: 0.56; wrapCount: 16; opacity: 0; side: double"></a-entity>
         </a-entity>
-
       </a-marker>
 
       <!-- Your custom marker -->

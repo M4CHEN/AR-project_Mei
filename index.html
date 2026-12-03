@@ -3,42 +3,59 @@
   <head>
     <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
     <script src="https://raw.githack.com/AR-js-org/AR.js/3.4.5/aframe/build/aframe-ar.js"></script>
+    <script>
+      AFRAME.registerComponent('sunrise-reveal', {
+        init: function () {
+          var scale = this.el.object3D.scale;
+          this.marker = this.el.closest('a-marker');
+          this.elapsed = null;
+          this.onFound = () => {
+            this.elapsed = 0;
+            scale.setScalar(0.22);
+          };
+          this.onLost = () => {
+            this.elapsed = null;
+            scale.setScalar(0.22);
+          };
+          this.marker.addEventListener('markerFound', this.onFound);
+          this.marker.addEventListener('markerLost', this.onLost);
+        },
+        tick: function (time, delta) {
+          if (this.elapsed === null) return;
+          this.elapsed = Math.min(this.elapsed + delta, 1700);
+          var progress = this.elapsed / 1700;
+          var eased = progress * progress * (3 - 2 * progress);
+          this.el.object3D.scale.setScalar(0.22 + 0.78 * eased);
+          if (progress === 1) this.elapsed = null;
+        },
+        remove: function () {
+          this.marker.removeEventListener('markerFound', this.onFound);
+          this.marker.removeEventListener('markerLost', this.onLost);
+        }
+      });
+    </script>
   </head>
   <body style="margin: 0px; overflow: hidden;">
     <a-scene embedded arjs>
       
       <!-- Your custom marker -->
-      <a-marker type="pattern" url="assets/pattern-Uncaught-01.patt">
-        
-        <!-- Parent Entity: Handles the spinning spin (Y-axis) and the hopping motion -->
-        <a-entity position="0 0.5 0"
-                  animation__hop="property: position; from: 0 0.5 0; to: 0 1.2 0; dir: alternate; loop: true; dur: 1200; easing: easeInOutSine"
-                  animation__spin="property: rotation; to: 0 360 0; loop: true; dur: 3000; easing: linear">
-          
-          <!-- Child Entity: Tilts the text flat so it rotates horizontally like a rotor blade -->
-          <a-entity rotation="-90 0 0">
-            
-            <!-- Main Text -->
-            <a-text value="Woke Up and Excited" 
-                    align="center" 
-                    color="#FFDF22" 
-                    scale="2 2 2"
-                    side="double">
-            </a-text>
-
-            <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="bird bird bird" 
-                    align="center" 
-                    color="#003311" 
-                    position="0 0 -0.2"
-                    scale="2 2 2"
-                    side="double">
-            </a-text>
-
-          </a-entity>
-          
+      <a-marker type="pattern" url="assets/pattern-Uncaught-01.patt" emitevents="true">
+        <a-entity position="0 0.55 0" rotation="-90 0 0"
+                  scale="0.22 0.22 0.22" sunrise-reveal>
+          <a-text value="I couldn't wait to get out."
+                  align="center"
+                  color="#FFAE56"
+                  scale="2 2 2"
+                  side="double">
+          </a-text>
+          <a-text value="I couldn't wait to get out."
+                  align="center"
+                  color="#713717"
+                  position="0 0 -0.2"
+                  scale="2 2 2"
+                  side="double">
+          </a-text>
         </a-entity>
-
       </a-marker>
 
       <!-- Your custom marker -->
@@ -53,7 +70,7 @@
           <a-entity rotation="-90 0 0">
             
             <!-- Main Text -->
-            <a-text value="On the Way!" 
+            <a-text value="I pictured how it would go." 
                     align="center" 
                     color="#00FF88" 
                     scale="2 2 2"
@@ -61,7 +78,7 @@
             </a-text>
 
             <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="2" 
+            <a-text value="I pictured how it would go." 
                     align="center" 
                     color="#003311" 
                     position="0 0 -0.05"
@@ -87,7 +104,7 @@
           <a-entity rotation="-90 0 0">
             
             <!-- Main Text -->
-            <a-text value="3" 
+            <a-text value="The field stayed quiet." 
                     align="center" 
                     color="#00FF88" 
                     scale="2 2 2"
@@ -95,7 +112,7 @@
             </a-text>
 
             <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="3" 
+            <a-text value="The field stayed quiet." 
                     align="center" 
                     color="#003311" 
                     position="0 0 -0.05"
@@ -121,7 +138,7 @@
           <a-entity rotation="-90 0 0">
             
             <!-- Main Text -->
-            <a-text value="4" 
+            <a-text value="Then it was gone." 
                     align="center" 
                     color="#00FF88" 
                     scale="2 2 2"
@@ -129,7 +146,7 @@
             </a-text>
 
             <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="4" 
+            <a-text value="Then it was gone." 
                     align="center" 
                     color="#003311" 
                     position="0 0 -0.05"
@@ -155,7 +172,7 @@
           <a-entity rotation="-90 0 0">
             
             <!-- Main Text -->
-            <a-text value="5" 
+            <a-text value="I went home empty-handed." 
                     align="center" 
                     color="#00FF88" 
                     scale="2 2 2"
@@ -163,7 +180,7 @@
             </a-text>
 
             <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="5" 
+            <a-text value="I went home empty-handed." 
                     align="center" 
                     color="#003311" 
                     position="0 0 -0.05"
@@ -189,7 +206,7 @@
           <a-entity rotation="-90 0 0">
             
             <!-- Main Text -->
-            <a-text value="6" 
+            <a-text value="The bird came home with me." 
                     align="center" 
                     color="#00FF88" 
                     scale="2 2 2"
@@ -197,7 +214,7 @@
             </a-text>
 
             <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="6" 
+            <a-text value="The bird came home with me." 
                     align="center" 
                     color="#003311" 
                     position="0 0 -0.05"

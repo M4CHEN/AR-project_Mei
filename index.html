@@ -105,6 +105,59 @@
           this.el.removeEventListener('markerLost', this.onLost);
         }
       });
+
+      AFRAME.registerComponent('gone-to-none', {
+        init: function () {
+          this.caption = this.el.querySelector('.gone-caption');
+          this.fading = this.el.querySelectorAll('.gone-fade');
+          this.keep = this.el.querySelectorAll('.gone-keep');
+          this.n = this.el.querySelector('.none-n');
+          this.word = this.el.querySelector('.none-word');
+          this.centerOffset = Number(this.word.getAttribute('data-center-offset'));
+          this.groupOpacity = (elements, opacity) => {
+            elements.forEach(el => el.setAttribute('text', 'opacity', opacity));
+          };
+          this.show = (lead, ending, n, x) => {
+            if (lead !== this.lead) this.groupOpacity(this.fading, lead);
+            if (ending !== this.ending) this.groupOpacity(this.keep, ending);
+            if (n !== this.nOpacity) this.n.setAttribute('text', 'opacity', n);
+            this.lead = lead;
+            this.ending = ending;
+            this.nOpacity = n;
+            this.word.object3D.position.x = x;
+          };
+          this.ease = (elapsed, start, end) => {
+            const p = Math.max(0, Math.min(1, (elapsed - start) / (end - start)));
+            return p * p * (3 - 2 * p);
+          };
+          this.onLost = () => {
+            this.elapsed = null;
+            this.show(0, 0, 0, 0);
+            this.caption.object3D.visible = false;
+          };
+          this.onFound = () => {
+            this.onLost();
+            this.elapsed = 0;
+            this.caption.object3D.visible = true;
+          };
+          this.elapsed = null;
+          this.el.addEventListener('markerFound', this.onFound);
+          this.el.addEventListener('markerLost', this.onLost);
+        },
+        tick: function (time, delta) {
+          if (this.elapsed === null) return;
+          const t = this.elapsed = Math.min(this.elapsed + delta, 3200);
+          const entrance = this.ease(t, 0, 700);
+          const lead = entrance * (1 - this.ease(t, 1450, 2000));
+          this.show(lead, entrance, this.ease(t, 2000, 2300),
+                    this.centerOffset * this.ease(t, 2440, 3200));
+          if (t === 3200) this.elapsed = null;
+        },
+        remove: function () {
+          this.el.removeEventListener('markerFound', this.onFound);
+          this.el.removeEventListener('markerLost', this.onLost);
+        }
+      });
     </script>
   </head>
   <body style="margin: 0px; overflow: hidden;">
@@ -170,37 +223,32 @@
       </a-marker>
 
       <!-- Your custom marker -->
-      <a-marker type="pattern" url="assets/pattern-Uncaught-04.patt">
-        
-        <!-- Parent Entity: Handles the spinning spin (Y-axis) and the hopping motion -->
-        <a-entity position="0 0.5 0"
-                  animation__hop="property: position; from: 0 0.5 0; to: 0 1.2 0; dir: alternate; loop: true; dur: 1200; easing: easeInOutSine"
-                  animation__spin="property: rotation; to: 0 360 0; loop: true; dur: 3000; easing: linear">
-          
-          <!-- Child Entity: Tilts the text flat so it rotates horizontally like a rotor blade -->
-          <a-entity rotation="-90 0 0">
-            
-            <!-- Main Text -->
-            <a-text value="Then it was gone." 
-                    align="center" 
-                    color="#00FF88" 
-                    scale="2 2 2"
-                    side="double">
-            </a-text>
-
-            <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="Then it was gone." 
-                    align="center" 
-                    color="#003311" 
-                    position="0 0 -0.05"
-                    scale="2 2 2"
-                    side="double">
-            </a-text>
-
+      <a-marker type="pattern" url="assets/pattern-Uncaught-04.patt"
+                emitevents="true" gone-to-none>
+        <a-entity class="gone-caption" position="0 0.075 -0.62" rotation="-90 0 0" visible="false">
+          <a-entity>
+            <a-entity class="gone-fade" position="-0.5795 0 0" text="value: T; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="-0.5185 0 0" text="value: h; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="-0.4575 0 0" text="value: e; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="-0.3965 0 0" text="value: n; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="-0.2745 0 0" text="value: t; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="-0.2135 0 0" text="value: h; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="-0.1525 0 0" text="value: e; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="-0.0915 0 0" text="value: y; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="0.0305 0 0" text="value: w; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="0.0915 0 0" text="value: e; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="0.1525 0 0" text="value: r; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="0.2135 0 0" text="value: e; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="0.3355 0 0" text="value: g; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-fade" position="0.5795 0 0" text="value: .; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
           </a-entity>
-          
+          <a-entity class="none-word" data-center-offset="-0.4270">
+            <a-entity class="none-n" position="0.3355 0 0" text="value: N; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-keep" position="0.3965 0 0" text="value: o; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-keep" position="0.4575 0 0" text="value: n; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="gone-keep" position="0.5185 0 0" text="value: e; color: #9EB8CF; align: center; anchor: center; baseline: center; font: monoid; width: 1; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          </a-entity>
         </a-entity>
-
       </a-marker>
 
       <!-- Your custom marker -->

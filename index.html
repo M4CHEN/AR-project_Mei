@@ -218,6 +218,80 @@
           this.el.removeEventListener('markerLost', this.onLost);
         }
       });
+
+      AFRAME.registerComponent('home-flock', {
+        init: function () {
+          this.line = this.el.querySelector('.home-line');
+          this.origin = Number(this.line.getAttribute('data-bird-start'));
+          this.lead = Array.from(this.el.querySelectorAll('.home-fade'));
+          this.birds = Array.from(this.el.querySelectorAll('.home-bird'), el => ({
+            el, glyphs: Array.from(el.querySelectorAll('.home-bird-glyph')), opacity: null
+          }));
+          this.elapsed = null;
+          this.onFound = () => {
+            this.elapsed = 0;
+            this.draw(0);
+            this.line.object3D.visible = true;
+          };
+          this.onLost = () => {
+            this.elapsed = null;
+            this.line.object3D.visible = false;
+            this.draw(0);
+          };
+          this.el.addEventListener('markerFound', this.onFound);
+          this.el.addEventListener('markerLost', this.onLost);
+        },
+        ease: function (value) {
+          const p = Math.max(0, Math.min(1, value));
+          return p * p * (3 - 2 * p);
+        },
+        draw: function (t) {
+          const entrance = this.ease(t / 700);
+          const leave = this.ease((t - 1300) / 650);
+          const blue = this.ease((t - 1450) / 500);
+          const spread = this.ease((t - 2120) / 1050);
+          const copies = this.ease((t - 2140) / 420);
+          const flutter = this.ease((t - 2250) / 700);
+          const wave = Math.max(0, t - 2250) / 1000;
+          const leadOpacity = entrance * (1 - leave);
+          if (leadOpacity !== this.leadOpacity) {
+            for (const el of this.lead) el.setAttribute('text', 'opacity', leadOpacity);
+            this.leadOpacity = leadOpacity;
+          }
+          const rgb = [243, 165, 199].map((v, i) => Math.round(v + ([102, 199, 242][i] - v) * blue));
+          const color = '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+          if (color !== this.birdColor) {
+            for (const el of this.birds[0].glyphs) el.setAttribute('text', 'color', color);
+            this.birdColor = color;
+          }
+          const xs = [0.03, -0.46, 0.48];
+          const ys = [0.18, -0.03, 0.08];
+          this.birds.forEach((bird, i) => {
+            const alpha = i === 0 ? entrance : copies;
+            const obj = bird.el.object3D;
+            const phase = i * Math.PI * 2 / 3;
+            const flap = wave * Math.PI * (1.25 + i * 0.12) + phase;
+            obj.visible = alpha > 0;
+            obj.position.x = this.origin + (xs[i] - this.origin) * spread;
+            obj.position.y = ys[i] * spread + 0.07 * flutter * Math.sin(flap);
+            obj.position.z = 0.025 * flutter * Math.cos(flap);
+            obj.rotation.z = 0.10 * flutter * Math.cos(flap);
+            if (alpha !== bird.opacity) {
+              for (const el of bird.glyphs) el.setAttribute('text', 'opacity', alpha);
+              bird.opacity = alpha;
+            }
+          });
+        },
+        tick: function (time, delta) {
+          if (this.elapsed === null) return;
+          this.elapsed += delta;
+          this.draw(this.elapsed);
+        },
+        remove: function () {
+          this.el.removeEventListener('markerFound', this.onFound);
+          this.el.removeEventListener('markerLost', this.onLost);
+        }
+      });
     </script>
   </head>
   <body style="margin: 0px; overflow: hidden;">
@@ -341,37 +415,46 @@
       </a-marker>
 
       <!-- Your custom marker -->
-      <a-marker type="pattern" url="assets/pattern-Uncaught-06.patt">
-        
-        <!-- Parent Entity: Handles the spinning spin (Y-axis) and the hopping motion -->
-        <a-entity position="0 0.5 0"
-                  animation__hop="property: position; from: 0 0.5 0; to: 0 1.2 0; dir: alternate; loop: true; dur: 1200; easing: easeInOutSine"
-                  animation__spin="property: rotation; to: 0 360 0; loop: true; dur: 3000; easing: linear">
-          
-          <!-- Child Entity: Tilts the text flat so it rotates horizontally like a rotor blade -->
-          <a-entity rotation="-90 0 0">
-            
-            <!-- Main Text -->
-            <a-text value="The bird came home with me." 
-                    align="center" 
-                    color="#00FF88" 
-                    scale="2 2 2"
-                    side="double">
-            </a-text>
-
-            <!-- Shadow Text Layer for 3D depth -->
-            <a-text value="The bird came home with me." 
-                    align="center" 
-                    color="#003311" 
-                    position="0 0 -0.05"
-                    scale="2 2 2"
-                    side="double">
-            </a-text>
-
+      <a-marker type="pattern" url="assets/pattern-Uncaught-06.patt"
+                emitevents="true" home-flock>
+        <a-entity class="home-line" position="0 0.075 -0.62" rotation="-90 0 0" visible="false" data-bird-start="-0.3675">
+            <a-entity class="home-fade" position="-0.6370 0 0" text="value: T; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="-0.5880 0 0" text="value: h; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="-0.5390 0 0" text="value: e; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="-0.1960 0 0" text="value: c; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="-0.1470 0 0" text="value: a; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="-0.0980 0 0" text="value: m; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="-0.0490 0 0" text="value: e; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.0490 0 0" text="value: h; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.0980 0 0" text="value: o; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.1470 0 0" text="value: m; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.1960 0 0" text="value: e; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.2940 0 0" text="value: w; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.3430 0 0" text="value: i; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.3920 0 0" text="value: t; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.4410 0 0" text="value: h; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.5390 0 0" text="value: m; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.5880 0 0" text="value: e; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-fade" position="0.6370 0 0" text="value: .; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          <a-entity class="home-bird" position="-0.3675 0 0">
+            <a-entity class="home-bird-glyph" position="-0.0735 0 0" text="value: b; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="-0.0245 0 0" text="value: i; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="0.0245 0 0" text="value: r; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="0.0735 0 0" text="value: d; color: #F3A5C7; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
           </a-entity>
-          
+          <a-entity class="home-bird" position="-0.3675 0 0">
+            <a-entity class="home-bird-glyph" position="-0.0735 0 0" text="value: b; color: #66C7F2; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="-0.0245 0 0" text="value: i; color: #66C7F2; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="0.0245 0 0" text="value: r; color: #66C7F2; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="0.0735 0 0" text="value: d; color: #66C7F2; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          </a-entity>
+          <a-entity class="home-bird" position="-0.3675 0 0">
+            <a-entity class="home-bird-glyph" position="-0.0735 0 0" text="value: b; color: #66C7F2; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="-0.0245 0 0" text="value: i; color: #66C7F2; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="0.0245 0 0" text="value: r; color: #66C7F2; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+            <a-entity class="home-bird-glyph" position="0.0735 0 0" text="value: d; color: #66C7F2; align: center; anchor: center; baseline: center; font: monoid; width: 0.78; wrapCount: 16; opacity: 0; side: double"></a-entity>
+          </a-entity>
         </a-entity>
-
       </a-marker>
 
       <a-entity camera></a-entity>
